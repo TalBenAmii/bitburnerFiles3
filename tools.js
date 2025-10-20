@@ -1,34 +1,41 @@
 
 const hostName = "home";
-const maxPortCount = 5, maxDepth = 50;
+const maxDepth = 50;
 const penFile = "insane_pen.js";
 const hackFile = "insane_hack.js";
 const batchFile = "batch_hack.js";
 const donateFile = "donate.js";
 const grindxpFile = "grindxp.js";
+const batchWeakenFile = "weaken.ts";
+const batchGrowFile = "grow.ts";
+const batchHackFile = "hack.ts";
 
-let target;
+const files = ["insane_pen.js", "insane_hack.js", "batch_hack.js", "donate.js", "grindxp.js", "weaken.ts", "grow.ts", "hack.ts"]
+
+let maxPortCount;
+let target = "";
 let visited = [], failed = []
 
-let richest, maxMoney = 0;
+let richest = "", maxMoney = 0;
 
 const funcs = ["pen", "hack", "batch", "donate", "grindxp"]
 
 /** @param {NS} ns */
 export async function main(ns) {
   visited = [], failed = [];
-
+  maxPortCount = 0;
 
   // infect with updated files each run
   dfs(ns, hostName, maxDepth, infect, "");
   // ns.tprint("infect:\n")
   // printHackStats(ns);
+  printHackStats(ns);
 
   // open ports to all servers
   dfs(ns, hostName, maxDepth, openPorts, "");
   // ns.tprint("openPorts:\n")
   // printHackStats(ns);
-  visited = [], failed = [];
+  printHackStats(ns);
 
   // get richest server
   dfs(ns, hostName, maxDepth, richestServer, "");
@@ -70,7 +77,7 @@ export async function main(ns) {
   if (!success) return;
   ns.tprint(ns.args[0] + ":\n")
   printHackStats(ns);
-
+  return
 }
 /**  @param {NS} ns */
 function printHackStats(ns) {
@@ -109,7 +116,7 @@ function activateHack(ns, u, file) {
     || !ns.exec(file
       , u
       , threadAmount
-      , ...[target])) {
+      , target)) {
     failed.push(u)
   };
 }
@@ -119,10 +126,15 @@ function activateHack(ns, u, file) {
 
 /**  @param {NS} ns */
 function infect(ns, u, file) {
+  files.forEach(file => {
+    if (!ns.fileExists(file, "home"))
+    {
+      ns.write(file,"","w");
+    }
+  })
 
-  if (!ns.scp(penFile, u) || !ns.scp(hackFile, u) || !ns.scp(batchFile, u)) {
+  if (!ns.scp(files, u))
     failed.push(u);
-  }
 
 }
 /**  @param {NS} ns */
@@ -140,21 +152,35 @@ function richestServer(ns, u, file) {
 }
 /**  @param {NS} ns */
 function openPorts(ns, u, file) {
+  if (ns.fileExists("BruteSSH.exe", "home")) {
+    maxPortCount = 1;
+    ns.brutessh(u);
+  }
+
+  if (ns.fileExists("FTPCrack.exe", "home")) {
+    maxPortCount = 2;
+    ns.ftpcrack(u);
+  }
+
+  if (ns.fileExists("relaySMTP.exe", "home")) {
+    maxPortCount = 3;
+    ns.relaysmtp(u);
+  }
+
+  if (ns.fileExists("HTTPWorm.exe", "home")) {
+    maxPortCount = 4;
+    ns.httpworm(u);
+  }
+
+  if (ns.fileExists("SQLInject.exe", "home")) {
+    maxPortCount = 5;
+    ns.sqlinject(u);
+  }
   if ((maxPortCount < ns.getServerNumPortsRequired(u)
     || ns.getHackingLevel() < ns.getServerRequiredHackingLevel(u))) {
     failed.push(u);
     return;
   }
-
-  if (ns.fileExists("BruteSSH.exe", "home")) ns.brutessh(u);
-
-  if (ns.fileExists("FTPCrack.exe", "home")) ns.ftpcrack(u);
-
-  if (ns.fileExists("relaySMTP.exe", "home")) ns.relaysmtp(u);
-
-  if (ns.fileExists("HTTPWorm.exe", "home")) ns.httpworm(u);
-
-  if (ns.fileExists("SQLInject.exe", "home")) ns.sqlinject(u);
 
   ns.nuke(u);
 
